@@ -2,28 +2,47 @@ extends CharacterBody3D
 
 const MOTION_SPEED = 150
 
-@export var left: bool = false
+@export var some_property: bool = false
+@export var mouse_sensitivity := 0.002
 
-var _you_hidden: bool = false
+var pitch := 0.0
 
 @onready var camera: Camera3D = $Target/Camera3D
 @onready var gravity := float(-ProjectSettings.get_setting("physics/3d/default_gravity"))
 @onready var start_position := position
+@onready var mesh: MeshInstance3D = $BoxMesh
 
 const MAX_SPEED = 3.5
 const JUMP_SPEED = 6.5
 const ACCELERATION = 4
 const DECELERATION = 4
 
+func _unhandled_input(event):
+	if event is InputEventMouseMotion && is_multiplayer_authority():
+		# Yaw (rotate character left/right)
+		rotate_y(-event.relative.x * mouse_sensitivity)
 
-# Synchronize position and speed to the other peers.
+		# Pitch (rotate camera up/down)
+		pitch -= event.relative.y * mouse_sensitivity
+		pitch = clamp(pitch, deg_to_rad(-80), deg_to_rad(80))
+
+		$Target/Camera3D.rotation.x = pitch
+
+func _ready() -> void:
+	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+
+# Synchronize position to the other peers.
 @rpc("unreliable")
 func set_pos(pos: Vector3) -> void:
 	position = pos
 
-func _hide_you_label() -> void:
-	_you_hidden = true
-	$Label3D.hide()
+func set_color(color: Color):
+	var mat := mesh.get_active_material(0).duplicate()
+	mat.albedo_color = color
+	mesh.set_surface_override_material(0, mat)
+
+func set_transparency(t: float):
+	mesh.transparency = t
 
 func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed(&"exit"):
@@ -49,17 +68,10 @@ func _physics_process(delta: float) -> void:
 
 	# Is the master of the paddle.
 	if is_multiplayer_authority():
-		if not _you_hidden:
-			_hide_you_label()
 		# Using unreliable to make sure position is updated as fast
 		# as possible, even if one of the calls is dropped.
 		move(dir, delta)
 		set_pos.rpc(position)
-	else:
-		if not _you_hidden:
-			_hide_you_label()
-
-	
 
 
 func move(dir: Vector3, delta: float) -> void:

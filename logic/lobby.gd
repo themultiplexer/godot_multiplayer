@@ -31,7 +31,7 @@ func _player_connected(_id: int) -> void:
 	# Connect deferred so we can safely erase it from the callback.
 	game.game_finished.connect(_end_game, CONNECT_DEFERRED)
 
-	get_tree().get_root().add_child(game)
+	get_tree().change_scene_to_node(game)
 	hide()
 
 
