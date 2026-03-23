@@ -27,9 +27,7 @@ func _ready() -> void:
 # Callback from SceneTree.
 func _player_connected(_id: int) -> void:
 	# Someone connected, start the game!
-	var game: Node3D = load("res://level.tscn").instantiate()
-	# Connect deferred so we can safely erase it from the callback.
-	game.game_finished.connect(_end_game, CONNECT_DEFERRED)
+	var game: Node2D = load("res://level.tscn").instantiate()
 
 	get_tree().change_scene_to_node(game)
 	hide()
